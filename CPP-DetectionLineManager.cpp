@@ -362,5 +362,85 @@ int main()
 
     algorithm.RunAlgorithm();
 
+    std::cout << "\n\n=== 최적화 테스트: 진짜 어려운 케이스 ===\n" << std::endl;
+
+    // 정말로 피하기 어려운 상황 만들기: 필드 범위 내 모든 가능한 detection line에 defect 배치
+    DetectionLineAlgorithm algorithmReallyHard;
+
+    // y1 필드(1027-1672) 내에서 256 간격으로 가능한 모든 detection line을 찾고 defect 배치
+    // nStart가 128~383 범위에서 변할 때, y1 내의 detection line들:
+    // 1152, 1408, 1664 (기본값)
+    // 1153, 1409, 1665 (nStart=129일 때)
+    // ... 이런 식으로 연속됨
+
+    std::vector<int> y1_possible_lines;
+    for (int start = 128; start < 128 + 256; start++)
+    {
+        for (int n = 0; ; n++)
+        {
+            int y = start + n * 256;
+            if (y > 1672) break;
+            if (y >= 1027 && y <= 1672)
+            {
+                y1_possible_lines.push_back(y);
+            }
+        }
+    }
+
+    // y1 필드의 가능한 모든 detection line에 defect 배치
+    for (int y : y1_possible_lines)
+    {
+        algorithmReallyHard.AddPixelDefect(700, y);   // x1 범위 내
+        algorithmReallyHard.AddPixelDefect(1000, y);  // x1 범위 내
+    }
+
+    // y2 필드에서도 마찬가지
+    std::vector<int> y2_possible_lines;
+    for (int start = 128; start < 128 + 256; start++)
+    {
+        for (int n = 0; ; n++)
+        {
+            int y = start + n * 256;
+            if (y > 2480) break;
+            if (y >= 1835 && y <= 2480)
+            {
+                y2_possible_lines.push_back(y);
+            }
+        }
+    }
+
+    for (int y : y2_possible_lines)
+    {
+        algorithmReallyHard.AddPixelDefect(1600, y);  // x2 범위 내
+        algorithmReallyHard.AddPixelDefect(1900, y);  // x2 범위 내
+    }
+
+    // y3 필드에서도 마찬가지
+    std::vector<int> y3_possible_lines;
+    for (int start = 128; start < 128 + 256; start++)
+    {
+        for (int n = 0; ; n++)
+        {
+            int y = start + n * 256;
+            if (y > 3288) break;
+            if (y >= 2643 && y <= 3288)
+            {
+                y3_possible_lines.push_back(y);
+            }
+        }
+    }
+
+    for (int y : y3_possible_lines)
+    {
+        algorithmReallyHard.AddPixelDefect(2400, y);  // x3 범위 내
+        algorithmReallyHard.AddPixelDefect(2700, y);  // x3 범위 내
+    }
+
+    std::cout << "y1 가능한 detection line 개수: " << y1_possible_lines.size() << std::endl;
+    std::cout << "y2 가능한 detection line 개수: " << y2_possible_lines.size() << std::endl;
+    std::cout << "y3 가능한 detection line 개수: " << y3_possible_lines.size() << std::endl;
+    std::cout << "필드별 모든 가능한 detection line에 defect 배치한 극한 테스트:" << std::endl;
+    algorithmReallyHard.RunAlgorithm();
+
     return 0;
 }

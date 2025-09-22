@@ -154,11 +154,12 @@ public:
         return defectCoords;
     }
 
-    // 세 조건을 모두 만족하는 좌표가 있는지 확인
-    bool HasConflictingCoordinates()
+    // 충돌하는 좌표의 개수를 반환
+    int GetConflictCount()
     {
         auto detectionLines = GetDetectionLines();
         auto defectCoords = GetDefectCoordinates();
+        int conflictCount = 0;
 
         for (int detectionY : detectionLines)
         {
@@ -175,14 +176,39 @@ public:
                 bool isInField = ((x >= x1.start && x <= x1.end) ||
                     (x >= x2.start && x <= x2.end) ||
                     (x >= x3.start && x <= x3.end));
-                {
-                    isInField = true;
-                }
 
                 if (isDetectionLine && isDefectCoord && isInField)
                 {
+                    conflictCount++;
+                }
+            }
+        }
+
+        return conflictCount;
+    }
+    // 세 조건을 모두 만족하는 좌표가 있는지 확인 (빠른 검사)
+    bool HasConflictingCoordinates()
+    {
+        auto detectionLines = GetDetectionLines();
+        auto defectCoords = GetDefectCoordinates();
+
+        for (int detectionY : detectionLines)
+        {
+            // Detection Line의 모든 x 좌표에 대해 확인
+            for (int x = 0; x < nWidth; x++)
+            {
+                // 2) Defect 좌표인가?
+                bool isDefectCoord = defectCoords.find({ x, detectionY }) != defectCoords.end();
+
+                // 3) Detection Field 내부 좌표인가? (y는 이미 detection line 조건에서 만족됨)
+                bool isInField = ((x >= x1.start && x <= x1.end) ||
+                    (x >= x2.start && x <= x2.end) ||
+                    (x >= x3.start && x <= x3.end));
+
+                if (isDefectCoord && isInField)
+                {
                     std::cout << "충돌 좌표 발견: (" << x << ", " << detectionY << ")" << std::endl;
-                    return true;
+                    return true; // 하나라도 발견하면 바로 반환
                 }
             }
         }
@@ -195,21 +221,44 @@ public:
     {
         std::cout << "\n=== 충돌 해결 시도 ===" << std::endl;
 
+        int originalConflictCount = GetConflictCount();
+        std::cout << "현재 충돌 개수: " << originalConflictCount << std::endl;
+
+        int bestStartLine = nOriginalStartLine;
+        int minConflictCount = originalConflictCount;
+
         for (int a = 1; a < nInterval; a++)
         {
             nStartLine = nOriginalStartLine + a;
-            std::cout << "nStart를 " << nStartLine << "으로 변경 (a=" << a << ")" << std::endl;
+            int currentConflictCount = GetConflictCount();
 
-            if (!HasConflictingCoordinates())
+            std::cout << "nStart를 " << nStartLine << "으로 변경 (a=" << a << ") - 충돌 개수: " << currentConflictCount << std::endl;
+
+            if (currentConflictCount == 0)
             {
                 std::cout << "충돌 해결됨! nStart = " << nStartLine << std::endl;
                 return true;
             }
+
+            if (currentConflictCount < minConflictCount)
+            {
+                minConflictCount = currentConflictCount;
+                bestStartLine = nStartLine;
+            }
         }
 
-        // 해결되지 않으면 원복
-        nStartLine = nOriginalStartLine;
-        std::cout << "모든 경우의 수를 시도했으나 해결되지 않음. 원래 값(" << nOriginalStartLine << ")으로 복원" << std::endl;
+        // 완전히 해결되지 않았지만 가장 적은 충돌을 가진 값으로 설정
+        if (bestStartLine != nOriginalStartLine)
+        {
+            nStartLine = bestStartLine;
+            std::cout << "완전 해결은 불가하지만 가장 적은 충돌(" << minConflictCount << "개)을 가진 nStart = " << bestStartLine << "로 설정" << std::endl;
+        }
+        else
+        {
+            nStartLine = nOriginalStartLine;
+            std::cout << "모든 경우의 수를 시도했으나 개선되지 않음. 원래 값(" << nOriginalStartLine << ")으로 유지" << std::endl;
+        }
+
         return false;
     }
 

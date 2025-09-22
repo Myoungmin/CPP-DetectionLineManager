@@ -297,11 +297,20 @@ int main()
 
     std::cout << "\n\n=== 추가 테스트 케이스 ===" << std::endl;
 
-    // 충돌이 발생하도록 설정 변경
-    algorithm.SetStartLine(1200); // y1 영역과 겹치는 라인이 생성되도록
-    algorithm.AddPixelDefect(700, 1200); // detection line과 겹치는 pixel defect 추가
+    // Defect 구성만 변경하여 충돌 유발 테스트
+    std::cout << "\n--- Defect 추가로 충돌 유발 테스트 ---" << std::endl;
 
-    std::cout << "\n--- 충돌 유발 테스트 ---" << std::endl;
+    // 기존 detection line은 y 필드 범위에 포함되는 것들만 생성됨
+    // y1(1027-1672): 1152, 1408, 1664
+    // y2(1835-2480): 1920, 2176, 2432  
+    // y3(2643-3288): 2688, 2944, 3200
+
+    // detection line 1152와 x1 field가 겹치는 곳에 pixel defect 추가
+    algorithm.AddPixelDefect(800, 1152);  // x1 범위(643-1288) 내의 점
+
+    // detection line 2176과 x2 field가 겹치는 곳에 horizontal line defect 추가  
+    algorithm.AddLineDefect(1500, 1600, 2176, 0); // x2 범위(1451-2096) 내의 수평선
+
     algorithm.RunAlgorithm();
 
     return 0;

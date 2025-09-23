@@ -353,25 +353,11 @@ public:
             if (i < (int)detectionLines.size() - 1) std::cout << ", ";
         }
         std::cout << " (총 " << detectionLines.size() << "개)" << std::endl;
-
-        std::cout << "\nDefect 정보:" << std::endl;
-        std::cout << "  Pixel Defects: " << pixelDefects.size() << "개" << std::endl;
-        for (const auto& defect : pixelDefects)
-        {
-            std::cout << "    (" << defect.x << ", " << defect.y << ")" << std::endl;
-        }
-        std::cout << "  Line Defects: " << lineDefects.size() << "개" << std::endl;
-        for (const auto& defect : lineDefects)
-        {
-            std::cout << "    " << (defect.type == 0 ? "Horizontal" : "Vertical")
-                << " Line at " << defect.linePos
-                << " from " << defect.startPos << " to " << defect.endPos << std::endl;
-        }
     }
 
     void RunAlgorithm()
     {
-        std::cout << "=== Detection Line Algorithm 테스트 ===" << std::endl;
+        std::cout << "\n=== Detection Line Algorithm 시작 ===" << std::endl;
 
         PrintCurrentState();
 
@@ -412,10 +398,8 @@ int main()
     // 기본 테스트 실행
     algorithm.RunAlgorithm();
 
-    std::cout << "\n\n=== 추가 테스트 케이스 ===" << std::endl;
-
     // Defect 구성만 변경하여 충돌 유발 테스트
-    std::cout << "\n--- Defect 추가로 충돌 유발 테스트 ---" << std::endl;
+    std::cout << "\n\n========= Defect 추가로 충돌 유발 테스트 =========" << std::endl;
 
     // 기존 detection line은 y 필드 범위에 포함되는 것들만 생성됨
     // y1(1027-1672): 1152, 1408, 1664
@@ -430,7 +414,7 @@ int main()
 
     algorithm.RunAlgorithm();
 
-    std::cout << "\n\n=== 최적화 테스트: 진짜 어려운 케이스 ===\n" << std::endl;
+    std::cout << "\n\n========= 최적화 테스트: 진짜 어려운 케이스 =========" << std::endl;
 
     // 정말로 피하기 어려운 상황 만들기: 필드 범위 내 모든 가능한 detection line에 defect 배치
     DetectionLineAlgorithm algorithmReallyHard;
@@ -507,7 +491,6 @@ int main()
     std::cout << "y1 가능한 detection line 개수: " << y1_possible_lines.size() << std::endl;
     std::cout << "y2 가능한 detection line 개수: " << y2_possible_lines.size() << std::endl;
     std::cout << "y3 가능한 detection line 개수: " << y3_possible_lines.size() << std::endl;
-    std::cout << "필드별 모든 가능한 detection line에 defect 배치한 극한 테스트:" << std::endl;
     algorithmReallyHard.RunAlgorithm();
 
     return 0;

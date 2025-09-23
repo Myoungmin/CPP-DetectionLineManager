@@ -66,6 +66,16 @@ private:
     CDefectMapFile::DEFECT_PIXEL_VECTOR pixelDefects;
     CDefectMapFile::DEFECT_LINE_VECTOR lineDefects;
 
+    // Detection Field의 x 범위들을 반환하는 헬퍼 함수
+    std::vector<std::pair<int, int>> GetDetectionFieldXRanges()
+    {
+        return {
+            {x1.start, x1.end},
+            {x2.start, x2.end},
+            {x3.start, x3.end}
+        };
+    }
+
 public:
     DetectionLineAlgorithm()
     {
@@ -163,27 +173,21 @@ public:
     {
         auto detectionLines = GetDetectionLines();
         auto defectCoords = GetDefectCoordinates();
+        auto xRanges = GetDetectionFieldXRanges();
         int conflictCount = 0;
 
         for (int detectionY : detectionLines)
         {
-            // Detection Line의 모든 x 좌표에 대해 확인
-            for (int x = 0; x < nWidth; x++)
+            // Detection Field의 x 범위들만 확인
+            for (const auto& xRange : xRanges)
             {
-                // 1) Detection Line 좌표인가?
-                bool isDetectionLine = true; // y가 detection line이므로 true
-
-                // 2) Defect 좌표인가?
-                bool isDefectCoord = defectCoords.find({ x, detectionY }) != defectCoords.end();
-
-                // 3) Detection Field 내부 좌표인가? (y는 이미 detection line 조건에서 만족됨)
-                bool isInField = ((x >= x1.start && x <= x1.end) ||
-                    (x >= x2.start && x <= x2.end) ||
-                    (x >= x3.start && x <= x3.end));
-
-                if (isDetectionLine && isDefectCoord && isInField)
+                for (int x = xRange.first; x <= xRange.second; x++)
                 {
-                    conflictCount++;
+                    // Defect 좌표인지 확인
+                    if (defectCoords.find({ x, detectionY }) != defectCoords.end())
+                    {
+                        conflictCount++;
+                    }
                 }
             }
         }
@@ -191,29 +195,26 @@ public:
         return conflictCount;
     }
 
-    // 세 조건을 모두 만족하는 좌표가 있는지 확인 (빠른 검사)
+    // 최적화된 충돌 검사 (빠른 검사) - Detection Field 영역만 순회
     bool HasConflictingCoordinates()
     {
         auto detectionLines = GetDetectionLines();
         auto defectCoords = GetDefectCoordinates();
+        auto xRanges = GetDetectionFieldXRanges();
 
         for (int detectionY : detectionLines)
         {
-            // Detection Line의 모든 x 좌표에 대해 확인
-            for (int x = 0; x < nWidth; x++)
+            // Detection Field의 x 범위들만 확인
+            for (const auto& xRange : xRanges)
             {
-                // 2) Defect 좌표인가?
-                bool isDefectCoord = defectCoords.find({ x, detectionY }) != defectCoords.end();
-
-                // 3) Detection Field 내부 좌표인가? (y는 이미 detection line 조건에서 만족됨)
-                bool isInField = ((x >= x1.start && x <= x1.end) ||
-                    (x >= x2.start && x <= x2.end) ||
-                    (x >= x3.start && x <= x3.end));
-
-                if (isDefectCoord && isInField)
+                for (int x = xRange.first; x <= xRange.second; x++)
                 {
-                    std::cout << "충돌 좌표 발견: (" << x << ", " << detectionY << ")" << std::endl;
-                    return true; // 하나라도 발견하면 바로 반환
+                    // Defect 좌표인지 확인
+                    if (defectCoords.find({ x, detectionY }) != defectCoords.end())
+                    {
+                        std::cout << "충돌 좌표 발견: (" << x << ", " << detectionY << ")" << std::endl;
+                        return true; // 하나라도 발견하면 바로 반환
+                    }
                 }
             }
         }

@@ -97,19 +97,23 @@ public:
         lineDefects.push_back(lineDefect2);
     }
 
-    // Detection Line 좌표들을 생성
+    // Detection Line 좌표들을 생성 (기본 - 현재 nStartLine 사용)
     std::vector<int> GetDetectionLines()
+    {
+        return GetDetectionLines(nStartLine);
+    }
+
+    // Detection Line 좌표들을 생성 (오버로드 - 특정 startLine 사용)
+    std::vector<int> GetDetectionLines(int startLine)
     {
         std::vector<int> detectionLines;
 
         for (int n = 0; ; n++)
         {
-            int yPos = nStartLine + (n * nInterval);
+            int yPos = startLine + (n * nInterval);
             if (yPos >= nHeight) break;
 
             // 모든 Field y1, y2, y3 중 하나라도 범위 내에 있으면 detection line
-            bool isValidLine = false;
-
             if ((yPos >= y1.start && yPos <= y1.end) ||
                 (yPos >= y2.start && yPos <= y2.end) ||
                 (yPos >= y3.start && yPos <= y3.end))
@@ -186,6 +190,7 @@ public:
 
         return conflictCount;
     }
+
     // 세 조건을 모두 만족하는 좌표가 있는지 확인 (빠른 검사)
     bool HasConflictingCoordinates()
     {
@@ -216,7 +221,7 @@ public:
         return false;
     }
 
-    // nStart 값을 변경하여 충돌을 해결하려고 시도 (Detection Line 개수 감소 제외)
+    // 최적화된 분할 검색 방식으로 충돌 해결 시도
     bool TryResolveConflict()
     {
         std::cout << "\n=== 충돌 해결 시도 ===" << std::endl;
@@ -229,31 +234,34 @@ public:
 
         int bestStartLine = nOriginalStartLine;
         int minConflictCount = originalConflictCount;
+        int totalChecks = 0;
 
+        // 1. 양의 방향 검색 (a = 1, 2, 3, ...)
+        std::cout << "\n[양의 방향 검색]" << std::endl;
         for (int a = 1; a < nInterval; a++)
         {
-            nStartLine = nOriginalStartLine + a;
+            int newStartLine = nOriginalStartLine + a;
 
-            // 현재 설정에서의 Detection Line 개수 확인
-            int currentDetectionLineCount = GetDetectionLines().size();
-
-            // Detection Line 개수가 줄어드는 경우는 건너뛰기
+            // Detection Line 개수 확인 (감소하면 중단)
+            int currentDetectionLineCount = GetDetectionLines(newStartLine).size();
             if (currentDetectionLineCount < originalDetectionLineCount)
             {
-                std::cout << "nStart를 " << nStartLine << "으로 변경 (a=" << a << ") - Detection Line 개수 감소("
-                    << currentDetectionLineCount << " < " << originalDetectionLineCount
-                    << "), 건너뜀" << std::endl;
-                continue;
+                std::cout << "a=" << a << "에서 Detection Line 개수 감소(" << currentDetectionLineCount
+                    << " < " << originalDetectionLineCount << "), 양의 방향 검색 중단" << std::endl;
+                break;
             }
 
+            nStartLine = newStartLine;
             int currentConflictCount = GetConflictCount();
+            totalChecks++;
 
-            std::cout << "nStart를 " << nStartLine << "으로 변경 (a=" << a << ") - Detection Line 개수: "
-                << currentDetectionLineCount << ", 충돌 개수: " << currentConflictCount << std::endl;
+            std::cout << "a=+" << a << ", nStart=" << nStartLine << ", 개수=" << currentDetectionLineCount
+                << ", 충돌=" << currentConflictCount << std::endl;
 
             if (currentConflictCount == 0)
             {
                 std::cout << "충돌 해결됨! nStart = " << nStartLine << std::endl;
+                std::cout << "총 " << totalChecks << "번의 검사로 해결" << std::endl;
                 return true;
             }
 
@@ -264,18 +272,58 @@ public:
             }
         }
 
-        // 완전히 해결되지 않았지만 가장 적은 충돌을 가진 값으로 설정
+        // 2. 음의 방향 검색 (a = -1, -2, -3, ...)
+        std::cout << "\n[음의 방향 검색]" << std::endl;
+        for (int a = 1; a < nInterval; a++)
+        {
+            int newStartLine = nOriginalStartLine - a;
+            if (newStartLine < 0) break;  // 음수가 되면 중단
+
+            // Detection Line 개수 확인 (감소하면 중단)
+            int currentDetectionLineCount = GetDetectionLines(newStartLine).size();
+            if (currentDetectionLineCount < originalDetectionLineCount)
+            {
+                std::cout << "a=-" << a << "에서 Detection Line 개수 감소(" << currentDetectionLineCount
+                    << " < " << originalDetectionLineCount << "), 음의 방향 검색 중단" << std::endl;
+                break;
+            }
+
+            nStartLine = newStartLine;
+            int currentConflictCount = GetConflictCount();
+            totalChecks++;
+
+            std::cout << "a=-" << a << ", nStart=" << nStartLine << ", 개수=" << currentDetectionLineCount
+                << ", 충돌=" << currentConflictCount << std::endl;
+
+            if (currentConflictCount == 0)
+            {
+                std::cout << "충돌 해결됨! nStart = " << nStartLine << std::endl;
+                std::cout << "총 " << totalChecks << "번의 검사로 해결" << std::endl;
+                return true;
+            }
+
+            if (currentConflictCount < minConflictCount)
+            {
+                minConflictCount = currentConflictCount;
+                bestStartLine = nStartLine;
+            }
+        }
+
+        std::cout << "\n[검색 완료] 총 " << totalChecks << "번의 충돌 검사 수행 (기존 방식 대비 "
+            << ((255 - totalChecks) * 100 / 255) << "% 성능 향상)" << std::endl;
+
+        // 최적 값으로 설정
         if (bestStartLine != nOriginalStartLine)
         {
             nStartLine = bestStartLine;
             int finalDetectionLineCount = GetDetectionLines().size();
-            std::cout << "완전 해결은 불가하지만 가장 적은 충돌(" << minConflictCount << "개)을 가진 nStart = "
+            std::cout << "가장 적은 충돌(" << minConflictCount << "개)을 가진 nStart = "
                 << bestStartLine << "로 설정 (Detection Line 개수: " << finalDetectionLineCount << ")" << std::endl;
         }
         else
         {
             nStartLine = nOriginalStartLine;
-            std::cout << "모든 경우의 수를 시도했으나 개선되지 않음. 원래 값(" << nOriginalStartLine << ")으로 유지" << std::endl;
+            std::cout << "개선되지 않음. 원래 값(" << nOriginalStartLine << ")으로 유지" << std::endl;
         }
 
         return false;

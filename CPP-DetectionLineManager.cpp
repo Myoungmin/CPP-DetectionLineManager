@@ -216,13 +216,16 @@ public:
         return false;
     }
 
-    // nStart 값을 변경하여 충돌을 해결하려고 시도
+    // nStart 값을 변경하여 충돌을 해결하려고 시도 (Detection Line 개수 감소 제외)
     bool TryResolveConflict()
     {
         std::cout << "\n=== 충돌 해결 시도 ===" << std::endl;
 
         int originalConflictCount = GetConflictCount();
+        int originalDetectionLineCount = GetDetectionLines().size();
+
         std::cout << "현재 충돌 개수: " << originalConflictCount << std::endl;
+        std::cout << "현재 Detection Line 개수: " << originalDetectionLineCount << std::endl;
 
         int bestStartLine = nOriginalStartLine;
         int minConflictCount = originalConflictCount;
@@ -230,9 +233,23 @@ public:
         for (int a = 1; a < nInterval; a++)
         {
             nStartLine = nOriginalStartLine + a;
+
+            // 현재 설정에서의 Detection Line 개수 확인
+            int currentDetectionLineCount = GetDetectionLines().size();
+
+            // Detection Line 개수가 줄어드는 경우는 건너뛰기
+            if (currentDetectionLineCount < originalDetectionLineCount)
+            {
+                std::cout << "nStart를 " << nStartLine << "으로 변경 (a=" << a << ") - Detection Line 개수 감소("
+                    << currentDetectionLineCount << " < " << originalDetectionLineCount
+                    << "), 건너뜀" << std::endl;
+                continue;
+            }
+
             int currentConflictCount = GetConflictCount();
 
-            std::cout << "nStart를 " << nStartLine << "으로 변경 (a=" << a << ") - 충돌 개수: " << currentConflictCount << std::endl;
+            std::cout << "nStart를 " << nStartLine << "으로 변경 (a=" << a << ") - Detection Line 개수: "
+                << currentDetectionLineCount << ", 충돌 개수: " << currentConflictCount << std::endl;
 
             if (currentConflictCount == 0)
             {
@@ -251,7 +268,9 @@ public:
         if (bestStartLine != nOriginalStartLine)
         {
             nStartLine = bestStartLine;
-            std::cout << "완전 해결은 불가하지만 가장 적은 충돌(" << minConflictCount << "개)을 가진 nStart = " << bestStartLine << "로 설정" << std::endl;
+            int finalDetectionLineCount = GetDetectionLines().size();
+            std::cout << "완전 해결은 불가하지만 가장 적은 충돌(" << minConflictCount << "개)을 가진 nStart = "
+                << bestStartLine << "로 설정 (Detection Line 개수: " << finalDetectionLineCount << ")" << std::endl;
         }
         else
         {

@@ -57,6 +57,10 @@ private:
     Field y2{ 1835, 2480 };
     Field y3{ 2643, 3288 };
 
+	// Detection Field의 x, y 범위들
+    std::vector<std::pair<int, int>> xRanges;
+    std::vector<std::pair<int, int>> yRanges;
+
     // Detection Line 파라미터
     int nStartLine = 128;
     int nInterval = 256;
@@ -81,6 +85,18 @@ public:
     {
         // 테스트용 defect 데이터 초기화
         InitializeTestDefects();
+
+		// Detection Field의 x, y 범위 초기화
+        xRanges = { {x1.start, x1.end}, {x2.start, x2.end}, {x3.start, x3.end} };
+        /*std::vector<std::pair<int, int>> xRanges;
+        xRanges.push_back(std::make_pair(x1.start, x1.end));
+        xRanges.push_back(std::make_pair(x2.start, x2.end));
+        xRanges.push_back(std::make_pair(x3.start, x3.end));*/
+        yRanges = { {y1.start, y1.end}, {y2.start, y2.end}, {y3.start, y3.end} };
+        /*std::vector<std::pair<int, int>> yRanges;
+        xRanges.push_back(std::make_pair(y1.start, y1.end));
+        xRanges.push_back(std::make_pair(y2.start, y2.end));
+        xRanges.push_back(std::make_pair(y3.start, y3.end));*/
     }
 
     void InitializeTestDefects()
